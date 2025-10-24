@@ -1,0 +1,178 @@
+SECURITY AUDIT
+------------------------------------------------------------
+
+ERROR summary per log file:
+  logs\access-2024-10-14.log : 0
+  logs\security-2024-10-13.log : 6
+  logs\security-2024-10-14.log : 6
+  logs\system-2024-10-13.log : 5
+  logs\system-2024-10-14.log : 5
+Total ERRORs: 22
+
+FAILED logins:
+  logs\access-2024-10-14.log:3  2024-10-14 07:30:45 LOGIN FAILED user=unknown ip=203.0.113.99
+  logs\access-2024-10-14.log:4  2024-10-14 07:30:48 LOGIN FAILED user=admin ip=203.0.113.99 reason="invalid password"
+  logs\access-2024-10-14.log:9  2024-10-14 09:00:33 LOGIN FAILED user=test ip=10.0.0.100 reason="account disabled"
+  logs\security-2024-10-13.log:4  2024-10-13 09:00:12 ERROR Authentication failed for user 'admin' from 10.0.0.99
+  logs\security-2024-10-13.log:5  2024-10-13 09:00:15 ERROR Authentication failed for user 'admin' from 10.0.0.99
+  logs\security-2024-10-13.log:6  2024-10-13 09:00:18 ERROR Authentication failed for user 'admin' from 10.0.0.99
+  logs\security-2024-10-13.log:7  2024-10-13 09:00:22 WARNING Account locked: admin (too many failed attempts)
+  logs\security-2024-10-13.log:11  2024-10-13 13:15:22 ERROR SSL certificate validation failed for 192.168.30.10
+  logs\security-2024-10-13.log:17  2024-10-13 19:45:22 ERROR Failed to verify signature for firmware update
+  logs\security-2024-10-14.log:3  2024-10-14 02:30:45 ERROR Authentication failed for user 'root' from 10.0.0.66
+  logs\security-2024-10-14.log:6  2024-10-14 05:15:44 ERROR VPN authentication failed for user 'vpnuser'
+  logs\security-2024-10-14.log:11  2024-10-14 10:30:44 WARNING Multiple failed SSH attempts from 10.0.0.77
+  logs\security-2024-10-14.log:12  2024-10-14 11:45:12 ERROR Certificate validation failed for service
+  logs\system-2024-10-13.log:5  2024-10-13 03:15:33 ERROR Failed to synchronize with peer device
+  logs\system-2024-10-14.log:6  2024-10-14 04:22:18 ERROR Failed to connect to NTP server 10.0.0.5
+
+Weak configuration findings:
+  baseline\baseline-router.conf
+    [cleartext password/secret] line 4: service password-encryption
+  routers\RT-EDGE-01.conf
+    [cleartext password/secret] line 7: enable secret 5 $1$mERr$hx5rVt7rrb6Jg8yUqzPHr0
+    [cleartext password/secret] line 35:  password 7 0822455D0A16
+    [snmp community (public/private)] line 27: snmp-server community public RO
+    [snmp community (public/private)] line 28: snmp-server community private RW
+  routers\RT-EDGE-02.conf
+    [cleartext password/secret] line 7: enable password cisco123
+    [snmp community (public/private)] line 22: snmp-server community public RO
+    [snmp community (public/private)] line 23: snmp-server community private RW
+    [enable password (unencrypted)] line 7: enable password cisco123
+  routers\RT-LAGER-01.conf
+    [cleartext password/secret] line 7: enable secret 5 $1$xyz$abcdef123456789
+    [cleartext password/secret] line 21:  password cisco
+  switches\SW-ACCESS-01.conf
+    [cleartext password/secret] line 7: ! ERROR: No enable secret configured
+    [cleartext password/secret] line 8: enable password password
+    [snmp community (public/private)] line 24: snmp-server community public
+    [snmp community (public/private)] line 25: snmp-server community private
+    [enable password (unencrypted)] line 8: enable password password
+  switches\SW-CORE-01.conf
+    [cleartext password/secret] line 36: username admin privilege 15 secret admin
+  switches\SW-CORE-02.conf
+    [cleartext password/secret] line 7: enable password Password123
+    [cleartext password/secret] line 31: username admin password 0 admin123
+    [enable password (unencrypted)] line 7: enable password Password123
+
+Configs missing backup:
+  baseline\baseline-router.conf
+  firewalls\FW-DC-01.rules
+  switches\SW-ACCESS-01.conf
+
+Baseline deviations (baseline/baseline-router.conf vs routers/*.conf):
+  routers\RT-EDGE-01.conf
+    Missing (present in baseline, not in router):
+      ! BASELINE Router Configuration Template
+      ! All routers should follow this standard
+      service password-encryption
+      no ip http server
+      no ip http secure-server
+      snmp-server community [COMPLEX-STRING] RO
+      logging host [SYSLOG-SERVER]
+      ntp server [NTP-SERVER]
+      banner login ^C
+      Authorized access only. All activity is monitored.
+      ^C
+    Extra (present in router, not in baseline):
+      ! Router Configuration - RT-EDGE-01
+      ! Last modified: 2024-10-14 08:45:23
+      ! Location: Huvudkontor
+      hostname RT-EDGE-01
+      enable secret 5 $1$mERr$hx5rVt7rrb6Jg8yUqzPHr0
+      interface GigabitEthernet0/0
+       description WAN_PRIMARY_LINK
+       ip address 203.0.113.1 255.255.255.252
+       no shutdown
+      interface GigabitEthernet0/1
+       description LAN_HUVUDKONTOR
+       ip address 192.168.1.1 255.255.255.0
+       no shutdown
+      ip route 0.0.0.0 0.0.0.0 203.0.113.2
+      ip route 192.168.2.0 255.255.255.0 192.168.1.254
+      ip route 192.168.3.0 255.255.255.0 192.168.1.253
+      access-list 100 permit tcp any any eq 22
+      access-list 100 permit tcp any any eq 23
+      access-list 100 deny ip any any log
+      snmp-server community public RO
+      snmp-server community private RW
+      snmp-server host 192.168.1.100
+      !
+      logging host 192.168.1.50
+      !
+      line vty 0 4
+       password 7 0822455D0A16
+       login
+      !
+  routers\RT-EDGE-02.conf
+    Missing (present in baseline, not in router):
+      ! BASELINE Router Configuration Template
+      ! All routers should follow this standard
+      service password-encryption
+      no ip http server
+      no ip http secure-server
+      snmp-server community [COMPLEX-STRING] RO
+      logging host [SYSLOG-SERVER]
+      logging trap warnings
+      ntp server [NTP-SERVER]
+      Authorized access only. All activity is monitored.
+    Extra (present in router, not in baseline):
+      ! Router Configuration - RT-EDGE-02
+      ! Last modified: 2024-10-10 14:22:10
+      ! Location: Huvudkontor - Backup
+      hostname RT-EDGE-02
+      enable password cisco123
+      interface GigabitEthernet0/0
+       description WAN_BACKUP_LINK
+       ip address 203.0.113.5 255.255.255.252
+       shutdown
+      interface GigabitEthernet0/1
+       description LAN_HUVUDKONTOR_BACKUP
+       ip address 192.168.1.2 255.255.255.0
+       no shutdown
+      ip route 0.0.0.0 0.0.0.0 203.0.113.6 10
+      ! WARNING: Weak SNMP community strings
+      snmp-server community public RO
+      snmp-server community private RW
+      Unauthorized access is prohibited
+      !
+  routers\RT-LAGER-01.conf
+    Missing (present in baseline, not in router):
+      ! BASELINE Router Configuration Template
+      ! All routers should follow this standard
+      service password-encryption
+      no ip http server
+      no ip http secure-server
+      snmp-server community [COMPLEX-STRING] RO
+      logging host [SYSLOG-SERVER]
+      logging trap warnings
+      ntp server [NTP-SERVER]
+      banner login ^C
+      Authorized access only. All activity is monitored.
+      ^C
+    Extra (present in router, not in baseline):
+      ! Router Configuration - RT-LAGER-01
+      ! Last modified: 2024-10-08 11:20:15
+      ! Location: Lager Göteborg
+      hostname RT-LAGER-01
+      enable secret 5 $1$xyz$abcdef123456789
+      interface GigabitEthernet0/0
+       description WAN_LAGER_LINK
+       ip address 192.168.2.254 255.255.255.0
+       no shutdown
+      interface GigabitEthernet0/1
+       description LAN_LAGER
+       ip address 192.168.200.1 255.255.255.0
+       no shutdown
+      ! WARNING: Telnet enabled - security risk
+      line vty 0 4
+       password cisco
+       login
+       transport input telnet ssh
+      ! ERROR: No logging configured
+      snmp-server community warehouse RO
+      !
+      ip route 0.0.0.0 0.0.0.0 192.168.2.1
+      !
+
+------------------------------------------------------------
